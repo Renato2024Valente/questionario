@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jogo — Robótica & Programação (6º ano)</title>
+  <meta name="description" content="Jogo de perguntas e respostas em 3 fases sobre Robótica e Programação para o 6º ano do Ensino Fundamental." />
+  <style>
+    :root{
+      --bg1:#17002b; --bg2:#001f3f; --bg3:#002b36; /* base */
+      --brand:#76ffd9; --accent:#7aa2ff; --accent2:#ff89c0; --ink:#eaf1ff; --muted:#a9b6e6;
+      --panel: rgba(255,255,255,.07);
+      --line: rgba(255,255,255,.12);
+      --ok:#48e39c; --bad:#ff6b6b; --warn:#ffd36a;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--ink);
+      font: 400 16px/1.6 "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: radial-gradient(1200px 800px at 15% 10%, #252a5c 0%, transparent 60%),
+                  radial-gradient(1200px 900px at 85% 0%, #2b1558 0%, transparent 55%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2) 50%, var(--bg3));
+      overflow-x:hidden;
+    }
+    .stars{position:fixed; inset:0; pointer-events:none; z-index:0}
+    .wrap{max-width:1000px; margin:0 auto; padding:28px 18px 54px; position:relative; z-index:1}
+    header{display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+    .logo{width:56px; height:56px; border-radius:18px; background:
+      conic-gradient(from 0deg, var(--accent2), var(--accent), var(--brand), var(--accent2));
+      box-shadow:0 6px 24px rgba(0,0,0,.35); position:relative}
+    .logo::after{content:"\01F916"; position:absolute; inset:0; display:grid; place-items:center; font-size:30px}
+    h1{margin:0; font-size:clamp(22px, 4vw, 36px); letter-spacing:.3px}
+    .sub{color:var(--muted); margin-top:-6px}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid var(--line); border-radius:22px; box-shadow:0 10px 40px rgba(0,0,0,.28);
+      padding:22px; backdrop-filter: blur(8px)}
+
+    /* Top bar */
+    .top{display:grid; grid-template-columns:1fr auto; gap:14px; align-items:center; margin:18px 0}
+    .progress{height:12px; background:rgba(255,255,255,.12); border-radius:999px; overflow:hidden}
+    .bar{height:100%; width:0%; background:linear-gradient(90deg, var(--brand), var(--accent), var(--accent2)); transition:width .45s ease}
+    .pill{display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--line);
+      border-radius:999px; background:var(--panel)}
+
+    .phase-badge{display:inline-flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px;
+      border:1px solid var(--line); background:var(--panel); margin:8px 0}
+    .phase-dot{width:10px; height:10px; border-radius:50%}
+
+    .question{font-size:clamp(18px, 3.4vw, 24px); margin:10px 0 18px}
+    .grid{display:grid; grid-template-columns:1fr; gap:12px}
+    @media(min-width:720px){ .grid{grid-template-columns:1fr 1fr} }
+
+    .btn{border:1px solid var(--line); background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      padding:14px 16px; border-radius:14px; color:var(--ink); cursor:pointer; text-align:left; transition:transform .05s ease, box-shadow .2s;
+      position:relative; overflow:hidden}
+    .btn:hover{transform: translateY(-1px); box-shadow:0 6px 24px rgba(0,0,0,.25)}
+    .btn.correct{border-color: rgba(72,227,156,.6); box-shadow:0 0 0 2px rgba(72,227,156,.25) inset}
+    .btn.wrong{border-color: rgba(255,107,107,.6); box-shadow:0 0 0 2px rgba(255,107,107,.25) inset}
+    .btn.lock{opacity:.7; pointer-events:none}
+
+    .foot{display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-top:16px}
+    .ghost{opacity:.8}
+
+    .cta{display:inline-flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); cursor:pointer}
+
+    .hidden{display:none}
+    .fade-in{animation:fade .4s ease}
+    @keyframes fade{from{opacity:0; transform: translateY(4px)} to{opacity:1; transform:none}}
+
+    .note{font-size:14px; color:var(--muted)}
+
+    /* Confete canvas */
+    #confetti{position:fixed; inset:0; pointer-events:none; z-index:3}
+
+    /* Medalhas finais */
+    .trophies{display:flex; gap:14px; margin:18px 0}
+    .medal{width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:28px; border:2px solid var(--line);
+      background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.35), rgba(255,255,255,0) 45%),
+                 linear-gradient(135deg, rgba(255,255,255,.25), rgba(255,255,255,.05));}
+    .share{display:flex; gap:12px; flex-wrap:wrap}
+
+    /* Fase cards no início */
+    .phases{display:grid; grid-template-columns:1fr; gap:12px}
+    @media(min-width:800px){ .phases{grid-template-columns:repeat(3,1fr)} }
+    .p-card{border:1px solid var(--line); background:var(--panel); border-radius:16px; padding:14px}
+    .p-title{font-weight:600; margin-bottom:6px}
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <svg class="stars" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <radialGradient id="g1" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity=".7"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle cx="150" cy="90" r="2" fill="url(#g1)"/>
+    <circle cx="380" cy="160" r="1.8" fill="url(#g1)"/>
+    <circle cx="980" cy="120" r="2.2" fill="url(#g1)"/>
+    <circle cx="760" cy="300" r="1.7" fill="url(#g1)"/>
+    <circle cx="240" cy="460" r="2.1" fill="url(#g1)"/>
+    <circle cx="1100" cy="520" r="1.9" fill="url(#g1)"/>
+  </svg>
+
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Quiz — Robótica & Programação</h1>
+        <div class="sub">3 fases coloridas para o 6º ano • feedback imediato • placar e confete 🎉</div>
+      </div>
+    </header>
+
+    <section id="intro" class="card fade-in">
+      <div class="phases">
+        <div class="p-card" style="border-color:rgba(118,255,217,.4)">
+          <div class="p-title">Fase 1 — Robótica (conceitos)</div>
+          <div class="note">Sensores, atuadores e o que é um robô.</div>
+        </div>
+        <div class="p-card" style="border-color:rgba(122,162,255,.4)">
+          <div class="p-title">Fase 2 — Programação (lógica)</div>
+          <div class="note">Algoritmo, laços, condicionais e I/O.</div>
+        </div>
+        <div class="p-card" style="border-color:rgba(255,137,192,.5)">
+          <div class="p-title">Fase 3 — Aplicações & Segurança</div>
+          <div class="note">Situações do dia a dia com robôs e circuitos.</div>
+        </div>
+      </div>
+      <div class="foot">
+        <button id="btnStart" class="cta" aria-label="Começar o jogo">
+          <span>▶️ Começar</span>
+        </button>
+        <div class="note">Dica: você pode <b>imprimir</b> o resultado no final (Ctrl/Cmd + P).</div>
+      </div>
+    </section>
+
+    <section id="game" class="card hidden">
+      <div class="top">
+        <div class="progress" aria-label="Progresso da fase"><div id="bar" class="bar"></div></div>
+        <div class="pill" id="scorePill">Pontuação: <b><span id="score">0</span></b></div>
+      </div>
+
+      <div class="phase-badge" id="phaseBadge">
+        <div class="phase-dot" id="phaseDot" style="background:var(--brand)"></div>
+        <div><b id="phaseName">Fase 1</b> • <span id="qCount">1/5</span></div>
+      </div>
+
+      <div class="question" id="question">Pergunta aparece aqui</div>
+      <div class="grid" id="answers"></div>
+
+      <div class="foot">
+        <div class="note" id="feedback">&nbsp;</div>
+        <button class="cta" id="nextBtn">Próxima</button>
+      </div>
+    </section>
+
+    <section id="phaseEnd" class="card hidden">
+      <h2 id="phaseEndTitle">Fase concluída!</h2>
+      <p id="phaseEndText" class="note">Você mandou bem. Vamos para a próxima fase?</p>
+      <div class="foot">
+        <button class="cta" id="toNextPhase">➡️ Próxima fase</button>
+        <button class="cta ghost" id="retryPhase">⟲ Repetir fase</button>
+      </div>
+    </section>
+
+    <section id="final" class="card hidden">
+      <h2>Resultado final</h2>
+      <p class="note" id="finalText">Resumo do seu desempenho nas 3 fases.</p>
+      <div class="trophies" id="trophies"></div>
+      <div class="share">
+        <button class="cta" id="btnPrint">🖨️ Imprimir/Salvar PDF</button>
+        <button class="cta" id="btnRestart">⟲ Jogar de novo</button>
+      </div>
+      <div class="note" style="margin-top:10px">Professor(a): para editar perguntas, procure a constante <b>GAME</b> no código.</div>
+    </section>
+  </div>
+
+  <script>
+    // ============================
+    //  BANCO DE PERGUNTAS (3 FASES)
+    // ============================
+    const GAME = [
+      {
+        name: 'Fase 1 — Robótica (conceitos)',
+        color: '#76ffd9',
+        dot: '#76ffd9',
+        questions: [
+          { q: 'O que é um robô?', 
+            a: ['Um tipo de inseto', 'Um brinquedo que sempre fala', 'Uma máquina programável que executa tarefas', 'Uma lâmpada inteligente'], 
+            c: 2,
+            tip: 'Robô é uma máquina programável capaz de perceber o ambiente e agir.' },
+          { q: 'Qual componente “sente” o ambiente?',
+            a: ['Bateria', 'Sensor', 'Atuador', 'Chassi'],
+            c: 1,
+            tip: 'Sensores medem luz, distância, temperatura, som etc.' },
+          { q: 'Qual componente executa ação física (ex.: girar, empurrar)?',
+            a: ['Sensor', 'Atuador', 'Cabo USB', 'Placa de ensaio (protoboard)'],
+            c: 1,
+            tip: 'Atuadores transformam energia em movimento, luz, som...' },
+          { q: 'Qual é um exemplo de atuador?',
+            a: ['Servo motor', 'Termistor', 'LDR (sensor de luz)', 'Botão'],
+            c: 0,
+            tip: 'Servo motor é atuador com controle de posição.' },
+          { q: 'Placa muito usada nas escolas para controlar LEDs e sensores:',
+            a: ['micro:bit', 'Pendrive', 'Roteador Wi‑Fi', 'Headset'],
+            c: 0,
+            tip: 'A BBC micro:bit é popular em projetos educacionais.' },
+        ]
+      },
+      {
+        name: 'Fase 2 — Programação (lógica)',
+        color: '#7aa2ff',
+        dot: '#7aa2ff',
+        questions: [
+          { q: 'Sequência de passos para resolver um problema chama‑se...',
+            a: ['Algoritmo', 'Programa de TV', 'Playlist', 'Hardware'],
+            c: 0,
+            tip: 'Algoritmo é um conjunto de instruções passo a passo.' },
+          { q: 'Estrutura que repete comandos várias vezes:',
+            a: ['Condição', 'Laço (loop)', 'Função', 'Comentário'],
+            c: 1,
+            tip: 'Laços como “repita” e “enquanto” repetem instruções.' },
+          { q: 'Se... então... senão é exemplo de:',
+            a: ['Entrada e saída', 'Laço', 'Condicional', 'Constante'],
+            c: 2,
+            tip: 'Condicionais tomam decisões com base em testes.' },
+          { q: 'Ler do teclado e mostrar na tela são exemplos de:',
+            a: ['Input e Output (I/O)', 'Compilação', 'Download', 'Compactação'],
+            c: 0,
+            tip: 'Input = entrada de dados; Output = saída de dados.' },
+          { q: 'No Scratch, o bloco que repete 10 vezes é do tipo...',
+            a: ['Condicional', 'Evento', 'Movimento', 'Repetição'],
+            c: 3,
+            tip: 'Os blocos de repetição controlam quantas vezes executar ações.' },
+        ]
+      },
+      {
+        name: 'Fase 3 — Aplicações & Segurança',
+        color: '#ff89c0',
+        dot: '#ff89c0',
+        questions: [
+          { q: 'Para desviar de obstáculos, um robô costuma usar sensor de...',
+            a: ['Proximidade/Ultrassom', 'Temperatura', 'Umidade', 'Pressão sanguínea'],
+            c: 0,
+            tip: 'Sensores de distância (ultrassom/IR) detectam obstáculos.' },
+          { q: 'Ao ligar um LED ao microcontrolador, o componente que limita a corrente é o...',
+            a: ['Resistor', 'Buzzer', 'LDR', 'Televisor'],
+            c: 0,
+            tip: 'O resistor evita que o LED queime por excesso de corrente.' },
+          { q: 'Antes de montar um circuito devemos...',
+            a: ['Deixar a fonte ligada', 'Usar água para limpar a placa', 'Desligar a fonte e organizar os fios', 'Tocar em todos os pinos para testar'],
+            c: 2,
+            tip: 'Segurança primeiro: fonte desligada e organização.' },
+          { q: 'Qual atuador gira rodas para mover o robô em linha reta?',
+            a: ['Sensor de luz', 'Servo motor', 'Motor DC', 'Potenciômetro'],
+            c: 2,
+            tip: 'Motores DC são comuns para tração de rodas.' },
+          { q: 'No pseudocódigo, “LEIA A” normalmente significa...',
+            a: ['Ligar um LED', 'Pedir um valor de entrada', 'Imprimir resultado', 'Apagar o programa'],
+            c: 1,
+            tip: 'LEIA = receber/entrar com um valor para a variável A.' },
+        ]
+      }
+    ];
+
+    // =============
+    // ESTADO & UI
+    // =============
+    const el = (sel) => document.querySelector(sel);
+    const intro   = el('#intro');
+    const game    = el('#game');
+    const phaseEnd= el('#phaseEnd');
+    const finalSc = el('#final');
+
+    const bar = el('#bar');
+    const scoreEl = el('#score');
+    const phaseBadge = el('#phaseBadge');
+    const phaseDot = el('#phaseDot');
+    const phaseName = el('#phaseName');
+    const qCount = el('#qCount');
+
+    const questionEl = el('#question');
+    const answersEl = el('#answers');
+    const feedbackEl = el('#feedback');
+    const nextBtn = el('#nextBtn');
+
+    const phaseEndTitle = el('#phaseEndTitle');
+    const phaseEndText  = el('#phaseEndText');
+
+    const finalText = el('#finalText');
+    const trophies = el('#trophies');
+
+    let state = {
+      phase: 0,
+      q: 0,
+      score: 0,
+      rightInPhase: 0,
+      answers: [] // {phase, q, ok}
+    };
+
+    // ======
+    // CONFETE
+    // ======
+    const confettiCnv = document.getElementById('confetti');
+    const ctx = confettiCnv.getContext('2d');
+    let pieces = [];
+    function resize(){ confettiCnv.width = innerWidth; confettiCnv.height = innerHeight; }
+    addEventListener('resize', resize); resize();
+    function shootConfetti(n=140){
+      for(let i=0;i<n;i++){
+        pieces.push({
+          x: Math.random()*confettiCnv.width,
+          y: -20 - Math.random()*40,
+          vy: 2 + Math.random()*3,
+          vx: (Math.random()-0.5)*2.2,
+          r: 4 + Math.random()*6,
+          a: Math.random()*Math.PI,
+          col: [ '#76ffd9', '#7aa2ff', '#ff89c0', '#ffd36a' ][i%4]
+        });
+      }
+    }
+    function tick(){
+      ctx.clearRect(0,0,confettiCnv.width, confettiCnv.height);
+      for(const p of pieces){
+        p.y += p.vy; p.x += p.vx; p.a += 0.08;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.a));
+        ctx.fillStyle = p.col; ctx.fillRect(-p.r*0.6, -p.r*0.6, p.r, p.r);
+        ctx.restore();
+      }
+      pieces = pieces.filter(p => p.y < confettiCnv.height + 30);
+      requestAnimationFrame(tick);
+    } tick();
+
+    // ==========
+    // RENDER
+    // ==========
+    function start(){
+      state = { phase:0, q:0, score:0, rightInPhase:0, answers:[] };
+      intro.classList.add('hidden');
+      phaseEnd.classList.add('hidden');
+      finalSc.classList.add('hidden');
+      game.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function renderQuestion(){
+      const P = GAME[state.phase];
+      const Q = P.questions[state.q];
+      phaseDot.style.background = P.dot;
+      phaseName.textContent = P.name;
+      qCount.textContent = `${state.q+1}/${P.questions.length}`;
+      bar.style.width = `${(state.q)/(P.questions.length)*100}%`;
+      questionEl.textContent = Q.q;
+      answersEl.innerHTML = '';
+      feedbackEl.textContent = '\u00A0';
+      nextBtn.classList.add('hidden');
+      Q.a.forEach((txt, i)=>{
+        const b = document.createElement('button');
+        b.className = 'btn fade-in';
+        b.innerHTML = `<b>${String.fromCharCode(65+i)}.</b> ${txt}`;
+        b.setAttribute('aria-label', `Alternativa ${String.fromCharCode(65+i)}`);
+        b.onclick = () => choose(i);
+        answersEl.appendChild(b);
+      });
+    }
+
+    function choose(i){
+      const P = GAME[state.phase];
+      const Q = P.questions[state.q];
+      const nodes = [...answersEl.querySelectorAll('.btn')];
+      nodes.forEach(n=>n.classList.add('lock'));
+      const ok = (i === Q.c);
+      nodes[i].classList.add(ok ? 'correct':'wrong');
+      nodes[Q.c].classList.add('correct');
+      feedbackEl.innerHTML = ok ? `✅ Muito bem! <i>${Q.tip}</i>` : `❌ Quase! <i>${Q.tip}</i>`;
+      if(ok){ state.score += 10; state.rightInPhase += 1; scoreEl.textContent = state.score; }
+      state.answers.push({phase:state.phase, q:state.q, ok});
+      nextBtn.classList.remove('hidden');
+      bar.style.width = `${(state.q+1)/(P.questions.length)*100}%`;
+    }
+
+    function next(){
+      const P = GAME[state.phase];
+      if(state.q < P.questions.length - 1){
+        state.q += 1; renderQuestion(); return;
+      }
+      // fim da fase
+      game.classList.add('hidden');
+      phaseEnd.classList.remove('hidden');
+      const acertos = state.rightInPhase;
+      const total = P.questions.length;
+      phaseEndTitle.textContent = 'Fase concluída!';
+      phaseEndText.innerHTML = `Você acertou <b>${acertos}</b> de <b>${total}</b> na <b>${P.name}</b>.`;
+      shootConfetti(160);
+    }
+
+    function toNextPhase(){
+      // reset parcial
+      state.phase += 1; state.q = 0; state.rightInPhase = 0;
+      if(state.phase >= GAME.length){
+        // fim do jogo
+        phaseEnd.classList.add('hidden');
+        renderFinal(); return;
+      }
+      phaseEnd.classList.add('hidden');
+      game.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function retryPhase(){
+      state.q = 0; state.rightInPhase = 0;
+      // remover registros da fase atual da lista de respostas
+      state.answers = state.answers.filter(x => x.phase !== state.phase);
+      phaseEnd.classList.add('hidden');
+      game.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function renderFinal(){
+      finalSc.classList.remove('hidden');
+      const totalQuestoes = GAME.reduce((s,p)=> s + p.questions.length, 0);
+      const acertos = state.answers.filter(a=>a.ok).length;
+      const pct = Math.round(acertos/totalQuestoes*100);
+      finalText.innerHTML = `Você acertou <b>${acertos}</b> de <b>${totalQuestoes}</b> (💯 ${pct}%).`;
+
+      trophies.innerHTML = '';
+      const estrelas = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0;
+      const icons = ['\u2B50','\u2B50','\u2B50'];
+      for(let i=0;i<3;i++){
+        const m = document.createElement('div');
+        m.className = 'medal';
+        m.style.borderColor = i < estrelas ? 'rgba(255,255,255,.7)' : 'var(--line)';
+        m.innerText = i < estrelas ? '⭐' : '☆';
+        trophies.appendChild(m);
+      }
+      shootConfetti(220);
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    // ======
+    // HOOKS
+    // ======
+    el('#btnStart').addEventListener('click', start);
+    nextBtn.addEventListener('click', next);
+    el('#toNextPhase').addEventListener('click', toNextPhase);
+    el('#retryPhase').addEventListener('click', retryPhase);
+
+    el('#btnPrint').addEventListener('click', ()=> window.print());
+    el('#btnRestart').addEventListener('click', ()=>{ intro.classList.remove('hidden'); game.classList.add('hidden'); phaseEnd.classList.add('hidden'); finalSc.classList.add('hidden'); });
+  </script>
+</body>
+</html>
